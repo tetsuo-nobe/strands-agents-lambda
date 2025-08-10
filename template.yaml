@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  strands-agents-lambda
+
+Globals:
+  Function:
+    Timeout: 300
+Parameters:
+  S3BUCKET:
+    Type: String
+    Default: 'tnobe-agent-lambda'  
+Resources:
+  AgentFunction:
+    Type: AWS::Serverless::Function
+    Connectors:
+      GetObjectConnector:
+        Properties:
+          Destination:
+            Id: AgentBucket
+          Permissions:
+            - Read
+    Properties:
+      FunctionName: strands-agents-function
+      CodeUri: agent_function/
+      Handler: app.lambda_handler
+      Runtime: python3.13
+      Role: !GetAtt AgentFunctionRole.Arn
+      Architectures:
+        - x86_64
+      Environment: 
+        Variables:
+          AGENT_BUCKET: !Ref S3BUCKET
+  AgentBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref S3BUCKET
+  AgentFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: "Allow"
+            Action: "sts:AssumeRole"
+            Principal: 
+              Service: "lambda.amazonaws.com"
+      Policies:
+        - PolicyName: "my-agent-function-policy"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: "Allow"
+                Action:
+                  - "logs:*"
+                  - "s3:*"
+                  - "bedrock:*"
+                  - "xray:PutTraceSegments"
+                  - "xray:PutTelemetryRecords"
+                Resource: "*"  
+
